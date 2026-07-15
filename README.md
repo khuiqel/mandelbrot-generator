@@ -6,6 +6,8 @@ Uses [ImageMagick](https://imagemagick.org/) to make the image, specifically its
 
 If you don't have access to the Magick++ headers, there is a version that generates a text file for ImageMagick to read instead, on the `legacy` branch. It's really slow though.
 
+If you need an ImageMagick 6 version, use the `legacy2` branch.
+
 ## Prerequisites
 
 You need to have ImageMagick installed on your system, and the Magick++ headers. Ubuntu: `sudo apt install imagemagick libmagick++-dev`
@@ -14,7 +16,7 @@ You need to have ImageMagick installed on your system, and the Magick++ headers.
 
 ## Building (Linux)
 
-Just run `make`. **IMPORTANT:** If you're using ImageMagick 7, you must remove `-DUSE_IM6` from the Makefile!!! Ubuntu is still on ImageMagick 6 so that's the default. [Most distros have moved on though.](https://repology.org/project/imagemagick/versions)
+Just run `make`.
 
 * If you compiled ImageMagick from source, you'll probably have to change `MAGICK_FLAGS` in the Makefile to have the include directory and link the Magick++ library, because `pkg-config` might not be able to find it.
 * If you are using Clang but encounter `/usr/bin/ld: cannot find -lomp: No such file or directory`, you're missing the OpenMP development package: `sudo apt install libomp-dev`. Clang was noticeably slower in my testing, so I recommend GCC.
@@ -45,7 +47,7 @@ In my testing I discovered BMP images to be the fastest to make and AVIF to be t
 
 ## Building (Windows)
 
-Only MSVC x64 is officially supported. Set your environment variables with `"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"`, run `build_win64.bat` to build, `"Debug/mandelbrot.exe"` to run. Note that the instruction set is SSE2 (the default) because MSVC does not have the equivalent of `-march=native` (or `-mtune=native`), so you should add the relevant [`/arch`](https://learn.microsoft.com/en-us/cpp/build/reference/arch-minimum-cpu-architecture) for your CPU if you want extra performance. **IMPORTANT:** You will probably have to change the ImageMagick version. It's currently set to `ImageMagick-7.1.2-Q16-HDRI`, which is the current version and recommended setup as of writing. If you are using ImageMagick 6 (why), add `/DUSE_IM6`. If you want to use ImageMagick's default bitdepth instead of 8-bit, add `/DAUTO_BITDEPTH`.
+Only MSVC x64 is officially supported. Set your environment variables with `"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"`, run `build_win64.bat` to build, `"Debug/mandelbrot.exe"` to run. Note that the instruction set is SSE2 (the default) because MSVC does not have the equivalent of `-march=native` (or `-mtune=native`), so you should add the relevant [`/arch`](https://learn.microsoft.com/en-us/cpp/build/reference/arch-minimum-cpu-architecture) for your CPU if you want extra performance. **IMPORTANT:** You will probably have to change the ImageMagick version. It's currently set to `ImageMagick-7.1.2-Q16-HDRI`, which is the current version and recommended setup as of writing. If you want to use ImageMagick's default bitdepth instead of 8-bit, add `/DAUTO_BITDEPTH`.
 
 `/fp:fast` in theory *should* be okay to add, as float precision is not really an issue, however it started producing some really wrong results for me. Maybe an MSVC update changed it, or maybe the wrong-looking result is the flag actually working. Feel free to experiment.
 
@@ -105,7 +107,7 @@ All this time, Magick++ was editing a single pixel at a time. After calculating 
 
 ## Magick++ "batched" pixel copying
 
-And there is. At first I didn't want to because the API changed between ImageMagick 6 and 7, and unfortunately Ubuntu still lags behind, so that would mean writing two separate code paths... except the API is almost identical, crisis averted! Finally the performance of Magick++ is reasonable, taking significantly less time than before (except for *extremely* large or low-compute images, as ImageMagick itself has limited multithreading capabilities when writing the image, then it's possible ImageMagick will be slower than the calculation).
+And there is. At first I didn't want to because the API changed between ImageMagick 6 and 7, and unfortunately Ubuntu still lagged behind, so that would mean writing two separate code paths... except the API is almost identical, crisis averted! Finally the performance of Magick++ is reasonable, taking significantly less time than before (except for *extremely* large or low-compute images, as ImageMagick itself has limited multithreading capabilities when writing the image, then it's possible ImageMagick will be slower than the calculation).
 
 From here, there are no obvious areas left to improve performance. The most noticeable area would have to be in ImageMagick, as its poor multithreading sure is noticeable on *extremely* large images. However, you really shouldn't be making very large images, because *most programs refuse to load them*; I had use a photo editor just to view them in their full resolution. Still, I can't help but think about improving the compute performance. Surely there's at least one thing left to take advantage of in modern architectures, right? If only there was— oh you get the point by now...
 

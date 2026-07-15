@@ -126,13 +126,8 @@ void readColorFileAndSetColors(const std::string& filename) {
 }
 
 struct MandelbrotTask : public enki::ITaskSet {
-	#ifdef USE_IM6
-	Magick::PixelPacket* pixel_arr;
-	MandelbrotTask(Magick::PixelPacket* pixels, c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_width, int image_height);
-	#else
 	Magick::Quantum* pixel_arr;
 	MandelbrotTask(Magick::Quantum* pixels, c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_width, int image_height);
-	#endif
 
 	c_float x_start, x_end, y_start, y_end;
 	int image_width, image_height;
@@ -140,11 +135,7 @@ struct MandelbrotTask : public enki::ITaskSet {
 	void ExecuteRange(enki::TaskSetPartition range_, uint32_t threadnum_) override;
 };
 
-#ifdef USE_IM6
-void mandelbrot_helper(c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_x_start, int image_x_end, int image_width, int image_y_start, int image_y_end, int image_height, Magick::PixelPacket* pixel_arr) {
-#else
 void mandelbrot_helper(c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_x_start, int image_x_end, int image_width, int image_y_start, int image_y_end, int image_height, Magick::Quantum* pixel_arr) {
-#endif
 	//flip y-range because images have the y-axis going down:
 	y_start *= -1;
 	y_end *= -1;
@@ -205,15 +196,10 @@ void mandelbrot_helper(c_float x_start, c_float x_end, c_float y_start, c_float 
 				}
 			}
 
-			#ifdef USE_IM6
-			const int arr_pos = y * image_width + x;
-			pixel_arr[arr_pos] = iterationColors[colorIndex].second;
-			#else
 			const int arr_pos = 3 * (y * image_width + x); //ColorRGB does not have an alpha channel
 			pixel_arr[arr_pos + 0] = iterationColors[colorIndex].second.quantumRed();
 			pixel_arr[arr_pos + 1] = iterationColors[colorIndex].second.quantumGreen();
 			pixel_arr[arr_pos + 2] = iterationColors[colorIndex].second.quantumBlue();
-			#endif
 		}
 	}
 	//std::chrono::time_point<std::chrono::steady_clock> endTime = std::chrono::steady_clock::now();
@@ -231,13 +217,8 @@ void mandelbrot(int threadCount, c_float x_start, c_float x_end, c_float y_start
 	#endif
 	generated_image.modifyImage();
 	Magick::Pixels view(generated_image);
-	#ifdef USE_IM6
-	Magick::PixelPacket* pixel_arr = view.get(0, 0, image_width, image_height);
-	//https://legacy.imagemagick.org/Magick++/Pixels.html
-	#else
 	Magick::Quantum* pixel_arr = view.get(0, 0, image_width, image_height);
 	//https://imagemagick.org/Magick++/Pixels.html
-	#endif
 
 	//calculate mandelbrot:
 
@@ -266,11 +247,7 @@ void MandelbrotTask::ExecuteRange(enki::TaskSetPartition range_, uint32_t thread
 	mandelbrot_helper(x_start, x_end, y_start, y_end, image_x_start, image_x_end, image_width, image_y_start, image_y_end, image_height, pixel_arr);
 }
 
-#ifdef USE_IM6
-MandelbrotTask::MandelbrotTask(Magick::PixelPacket* pixels, c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_width, int image_height) {
-#else
 MandelbrotTask::MandelbrotTask(Magick::Quantum* pixels, c_float x_start, c_float x_end, c_float y_start, c_float y_end, int image_width, int image_height) {
-#endif
 	m_MinRange = 1; //smaller ranges don't help tiny images, but they slightly help very large images
 	m_SetSize = image_height;
 	pixel_arr = pixels;
